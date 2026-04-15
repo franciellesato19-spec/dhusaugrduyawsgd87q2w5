@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auto Vn7</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: radial-gradient(circle, #0a0f2c, #020617);
+  color: white;
+}
+
+.container {
+  max-width: 700px;
+  margin: 40px auto;
+  background: rgba(255,255,255,0.05);
+  padding: 20px;
+  border-radius: 20px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.tag {
+  background: #1f2937;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.selected {
+  background: #6c8cff;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>Auto Vn7</h1>
+
+<input id="user" placeholder="Username">
+
+<button onclick="selectAll()">Selecionar Todos</button>
+
+<div class="tags" id="brainrots"></div>
+
+<button onclick="generate()">Generate</button>
+
+<p id="result"></p>
+
+<h2>Logs</h2>
+<div id="logs"></div>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+const socket = io();
+let selected = [];
+const brainrots = [];
+
+for (let i = 1; i <= 200; i++) {
+  brainrots.push("Brainrot " + i);
+}
+
+const container = document.getElementById("brainrots");
+
+brainrots.forEach(name => {
+  const tag = document.createElement("div");
+  tag.className = "tag";
+  tag.innerText = name;
+
+  tag.onclick = () => {
+    tag.classList.toggle("selected");
+    if (selected.includes(name)) {
+      selected = selected.filter(x => x !== name);
+    } else {
+      selected.push(name);
+    }
+  };
+
+  container.appendChild(tag);
+});
+
+function selectAll() {
+  selected = [...brainrots];
+  document.querySelectorAll('.tag').forEach(tag => tag.classList.add("selected"));
+}
+
+async function generate() {
+  const user = document.getElementById("user").value;
+
+  const res = await fetch('/generate', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({user, brainrots: selected})
+  });
+
+  const data = await res.json();
+  document.getElementById("result").innerText = data.script;
+}
+
+socket.on('initLogs', logs => {
+  logs.forEach(addLog);
+});
+
+socket.on('newLog', addLog);
+
+function addLog(text) {
+  const div = document.createElement("div");
+  div.innerText = text;
+  document.getElementById("logs").prepend(div);
+}
+</script>
+
+</body>
+</html>
